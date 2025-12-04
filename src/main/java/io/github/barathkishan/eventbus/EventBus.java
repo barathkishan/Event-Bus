@@ -1,127 +1,81 @@
 package io.github.barathkishan.eventbus;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
+
+import io.github.barathkishan.eventbus.common.EventBusExceptionHandler;
+import io.github.barathkishan.eventbus.common.EventBusMetrics;
+import io.github.barathkishan.eventbus.common.EventListener;
+import io.github.barathkishan.eventbus.core.EventBusBuilder;
 
 /**
- * A lightweight, asynchronous, in-memory event bus.
+ * Main entry point for the EventBus API.
+ * 
+ * <p>This class provides a convenient facade to the EventBus functionality.
+ * It delegates to {@link io.github.barathkishan.eventbus.core.EventBus} internally.
+ * 
+ * <p><b>Example Usage:</b>
+ * <pre>{@code
+ * EventBus eventBus = EventBus.builder().build();
+ * eventBus.subscribe(MyEvent.class, event -> handle(event));
+ * eventBus.publish(new MyEvent());
+ * }</pre>
+ * 
+ * <p>For advanced usage, you can also use:
+ * <ul>
+ *   <li>{@link io.github.barathkishan.eventbus.core.EventBus} - Core implementation</li>
+ *   <li>{@link io.github.barathkishan.eventbus.publisher.Publisher} - Publishing interface</li>
+ *   <li>{@link io.github.barathkishan.eventbus.subscriber.Subscriber} - Subscription interface</li>
+ * </ul>
  */
-public class EventBus {
-
-    private static final Logger logger = LoggerFactory.getLogger(EventBus.class);
-
-    private final Map<Class<?>, List<EventListener<?>>> registry = new ConcurrentHashMap<>();
-    private final ExecutorService executor;
-    private final EventBusExceptionHandler exceptionHandler;
-    private final EventBusMetrics metrics;
-    private final AtomicBoolean shutdown = new AtomicBoolean(false);
-
-    EventBus(ExecutorService executor, EventBusExceptionHandler exceptionHandler, EventBusMetrics metrics) {
-        this.executor = executor;
-        this.exceptionHandler = exceptionHandler;
-        this.metrics = metrics;
-    }
+public final class EventBus extends io.github.barathkishan.eventbus.core.EventBus {
 
     /**
      * Creates a new builder for EventBus.
      *
-     * @return a new EventBusBuilder
+     * @return a new EventBusBuilder (never null)
      */
     public static EventBusBuilder builder() {
         return new EventBusBuilder();
     }
 
     /**
-     * Subscribes a listener to a specific event type.
-     *
-     * @param eventType the class of the event to subscribe to
-     * @param listener  the listener to invoke
-     * @param <E>       the event type
-     * @return a Subscription handle that can be used to unsubscribe
+     * Public constructor. Use {@link #builder()} or {@link io.github.barathkishan.eventbus.core.EventBus#createFacade(io.github.barathkishan.eventbus.core.EventBus)} to create instances.
      */
+    public EventBus(ExecutorService executor, EventBusExceptionHandler exceptionHandler, EventBusMetrics metrics) {
+        // Convert compat types to common types
+        super(executor, 
+              (io.github.barathkishan.eventbus.common.EventBusExceptionHandler) exceptionHandler,
+              (io.github.barathkishan.eventbus.common.EventBusMetrics) metrics);
+    }
+    
+    // Override subscribe methods to return root package Subscription for backward compatibility
+    @Override
     public <E> Subscription subscribe(Class<E> eventType, EventListener<E> listener) {
-        if (shutdown.get()) {
-            throw new IllegalStateException("EventBus is shut down");
-        }
-        List<EventListener<?>> listeners = registry.computeIfAbsent(eventType, k -> new CopyOnWriteArrayList<>());
-        listeners.add(listener);
-        return () -> listeners.remove(listener);
+        return (Subscription) super.subscribe(eventType, listener);
     }
-
-    /**
-     * Publishes an event asynchronously to all subscribed listeners.
-     *
-     * @param event the event to publish
-     * @throws IllegalStateException      if the bus is shut down (and rejection
-     *                                    policy is to throw)
-     * @throws RejectedExecutionException if the executor rejects the task
-     */
-    public void publish(Object event) {
-        if (shutdown.get()) {
-            throw new IllegalStateException("EventBus is shut down");
-        }
-        if (event == null) {
-            return;
-        }
-
-        metrics.onPublish(event);
-
-        Class<?> eventType = event.getClass();
-        List<EventListener<?>> listeners = registry.get(eventType);
-
-        if (listeners != null && !listeners.isEmpty()) {
-            for (EventListener<?> listener : listeners) {
-                try {
-                    executor.execute(() -> dispatch(event, listener));
-                } catch (RejectedExecutionException e) {
-                    logger.error("Failed to schedule event dispatch for {}", eventType.getSimpleName(), e);
-                    throw e;
-                }
-            }
-        }
+    
+    @Override
+    public <E> Subscription subscribe(Class<E> eventType, EventListener<E> listener, io.github.barathkishan.eventbus.common.Priority priority) {
+        return (Subscription) super.subscribe(eventType, listener, priority);
     }
-
-    @SuppressWarnings("unchecked")
-    private void dispatch(Object event, EventListener<?> listener) {
-        metrics.onProcessStart(event, listener);
-        try {
-            ((EventListener<Object>) listener).onEvent(event);
-        } catch (Throwable t) {
-            metrics.onError(event, listener, t);
-            try {
-                exceptionHandler.handleException(t, new EventBusExceptionHandler.Context(event, listener));
-            } catch (Throwable handlerError) {
-                logger.error("Exception handler threw an exception", handlerError);
-            }
-        } finally {
-            metrics.onProcessFinish(event, listener);
-        }
+    
+    @Override
+    public <E> Subscription subscribe(Class<E> eventType, Predicate<E> filter, EventListener<E> listener) {
+        return (Subscription) super.subscribe(eventType, filter, listener);
     }
-
-    /**
-     * Shuts down the EventBus.
-     * This will shut down the underlying ExecutorService.
-     */
-    public void shutdown() {
-        if (shutdown.compareAndSet(false, true)) {
-            executor.shutdown();
-        }
+    
+    @Override
+    public <E> Subscription subscribe(Class<E> eventType, Predicate<E> filter, EventListener<E> listener, io.github.barathkishan.eventbus.common.Priority priority) {
+        return (Subscription) super.subscribe(eventType, filter, listener, priority);
     }
-
-    /**
-     * Checks if the EventBus has been shut down.
-     *
-     * @return true if shut down, false otherwise
-     */
-    public boolean isShutdown() {
-        return shutdown.get();
+    
+    // Overloads for backward compatibility with root package Priority enum
+    public <E> Subscription subscribe(Class<E> eventType, EventListener<E> listener, Priority priority) {
+        return (Subscription) super.subscribe(eventType, listener, priority.toCommon());
+    }
+    
+    public <E> Subscription subscribe(Class<E> eventType, Predicate<E> filter, EventListener<E> listener, Priority priority) {
+        return (Subscription) super.subscribe(eventType, filter, listener, priority.toCommon());
     }
 }

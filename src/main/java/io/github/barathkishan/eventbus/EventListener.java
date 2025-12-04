@@ -1,17 +1,16 @@
 package io.github.barathkishan.eventbus;
 
 /**
- * A functional interface for handling events.
- *
+ * Type alias for backward compatibility.
+ * 
+ * @deprecated Use {@link io.github.barathkishan.eventbus.compat.EventListener} or 
+ *             {@link io.github.barathkishan.eventbus.common.EventListener} instead
+ * 
  * @param <E> the type of event to handle
  */
+@Deprecated(forRemoval = false, since = "2.0.0")
 @FunctionalInterface
-public interface EventListener<E> {
-
-    /**
-     * Invoked when an event is published.
-     *
-     * @param event the event instance
-     */
-    void onEvent(E event);
+public interface EventListener<E> extends io.github.barathkishan.eventbus.compat.EventListener<E> {
+    // All methods inherited from compat.EventListener
 }
+

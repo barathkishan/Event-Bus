@@ -1,21 +1,13 @@
 package io.github.barathkishan.eventbus;
 
 /**
- * Interface for handling exceptions thrown by listeners.
+ * Type alias for backward compatibility.
+ * 
+ * @deprecated Use {@link io.github.barathkishan.eventbus.compat.EventBusExceptionHandler} or 
+ *             {@link io.github.barathkishan.eventbus.common.EventBusExceptionHandler} instead
  */
-public interface EventBusExceptionHandler {
-
-    /**
-     * Invoked when a listener throws an exception.
-     *
-     * @param exception the exception thrown by the listener
-     * @param context   contextual information about the event and listener
-     */
-    void handleException(Throwable exception, Context context);
-
-    /**
-     * Context for the exception.
-     */
-    record Context(Object event, EventListener<?> listener) {
-    }
+@Deprecated(forRemoval = false, since = "2.0.0")
+public interface EventBusExceptionHandler extends io.github.barathkishan.eventbus.compat.EventBusExceptionHandler {
+    // All methods inherited from compat.EventBusExceptionHandler
 }
+

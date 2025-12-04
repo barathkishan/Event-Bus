@@ -1,15 +1,13 @@
 package io.github.barathkishan.eventbus;
 
 /**
- * Represents a subscription to the EventBus.
- * Can be used to unsubscribe the listener.
+ * Type alias for backward compatibility.
+ * 
+ * @deprecated Use {@link io.github.barathkishan.eventbus.compat.Subscription} or 
+ *             {@link io.github.barathkishan.eventbus.subscriber.Subscription} instead
  */
-public interface Subscription extends AutoCloseable {
-
-    /**
-     * Unsubscribes the listener associated with this subscription.
-     * After calling this, the listener will no longer receive events.
-     */
-    @Override
-    void close();
+@Deprecated(forRemoval = false, since = "2.0.0")
+public interface Subscription extends io.github.barathkishan.eventbus.compat.Subscription {
+    // All methods inherited from compat.Subscription
 }
+

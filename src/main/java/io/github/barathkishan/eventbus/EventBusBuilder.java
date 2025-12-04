@@ -1,23 +1,25 @@
 package io.github.barathkishan.eventbus;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+
+import io.github.barathkishan.eventbus.common.EventBusExceptionHandler;
+import io.github.barathkishan.eventbus.common.EventBusMetrics;
 
 /**
  * Builder for creating EventBus instances.
+ * 
+ * <p>This is a facade that delegates to {@link io.github.barathkishan.eventbus.core.EventBusBuilder}.
+ * Accepts backward-compatible types from root package and converts them to common types.
  */
-public class EventBusBuilder {
+public final class EventBusBuilder {
 
-    private static final Logger logger = LoggerFactory.getLogger(EventBusBuilder.class);
+    private final io.github.barathkishan.eventbus.core.EventBusBuilder delegate;
 
-    private ExecutorService executor;
-    private EventBusExceptionHandler exceptionHandler;
-    private EventBusMetrics metrics;
-
+    /**
+     * Package-private constructor. Use {@link EventBus#builder()} to create instances.
+     */
     EventBusBuilder() {
+        this.delegate = new io.github.barathkishan.eventbus.core.EventBusBuilder();
     }
 
     /**
@@ -28,7 +30,7 @@ public class EventBusBuilder {
      * @return this builder
      */
     public EventBusBuilder executor(ExecutorService executor) {
-        this.executor = executor;
+        delegate.executor(executor);
         return this;
     }
 
@@ -36,11 +38,12 @@ public class EventBusBuilder {
      * Sets the exception handler for listener exceptions.
      * If not set, a default handler that logs errors will be used.
      *
-     * @param exceptionHandler the exception handler
+     * @param exceptionHandler the exception handler (accepts compat type)
      * @return this builder
      */
     public EventBusBuilder exceptionHandler(EventBusExceptionHandler exceptionHandler) {
-        this.exceptionHandler = exceptionHandler;
+        // Convert compat type to common type
+        delegate.exceptionHandler((io.github.barathkishan.eventbus.common.EventBusExceptionHandler) exceptionHandler);
         return this;
     }
 
@@ -48,33 +51,22 @@ public class EventBusBuilder {
      * Sets the metrics implementation.
      * If not set, a no-op implementation will be used.
      *
-     * @param metrics the metrics implementation
+     * @param metrics the metrics implementation (accepts compat type)
      * @return this builder
      */
     public EventBusBuilder metrics(EventBusMetrics metrics) {
-        this.metrics = metrics;
+        // Convert compat type to common type
+        delegate.metrics((io.github.barathkishan.eventbus.common.EventBusMetrics) metrics);
         return this;
     }
 
     /**
      * Builds the EventBus instance.
      *
-     * @return a new EventBus
+     * @return a new EventBus (facade instance)
      */
     public EventBus build() {
-        if (executor == null) {
-            executor = Executors.newCachedThreadPool();
-        }
-        if (exceptionHandler == null) {
-            exceptionHandler = (exception, context) -> logger.error("Error handling event {} in listener {}",
-                    context.event().getClass().getSimpleName(),
-                    context.listener().getClass().getName(),
-                    exception);
-        }
-        if (metrics == null) {
-            metrics = new EventBusMetrics() {
-            };
-        }
-        return new EventBus(executor, exceptionHandler, metrics);
+        io.github.barathkishan.eventbus.core.EventBus coreBus = delegate.build();
+        return io.github.barathkishan.eventbus.core.EventBus.createFacade(coreBus);
     }
 }
