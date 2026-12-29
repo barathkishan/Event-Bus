@@ -25,7 +25,7 @@ import java.util.concurrent.Executors;
  *     .build();
  * }</pre>
  */
-public final class EventBusBuilder {
+public class EventBusBuilder {
 
     private static final Logger logger = LoggerFactory.getLogger(EventBusBuilder.class);
 

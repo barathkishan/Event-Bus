@@ -31,7 +31,7 @@ Add the following dependency to your `pom.xml`:
 <dependency>
     <groupId>io.github.barathkishan</groupId>
     <artifactId>event-bus</artifactId>
-    <version>0.1.0</version>
+    <version>1.0.0</version>
 </dependency>
 ```
 
@@ -71,6 +71,8 @@ public class QuickStart {
 You can customize the `EventBus` using the builder:
 
 ```java
+import java.util.concurrent.Executors;
+
 EventBus eventBus = EventBus.builder()
     .executor(Executors.newFixedThreadPool(4))
     .exceptionHandler((exception, context) -> {
@@ -79,6 +81,16 @@ EventBus eventBus = EventBus.builder()
     })
     .build();
 ```
+
+## Building & Testing
+
+```bash
+mvn test
+```
+
+Requires Java 17+. A GitHub Actions workflow running the test suite on
+JDK 17 and 21 is proposed in `docs/ci.yml.proposed` (move it to
+`.github/workflows/ci.yml` to enable it).
 
 ## Contributing
 

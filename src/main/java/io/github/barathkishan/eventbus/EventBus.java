@@ -6,7 +6,6 @@ import java.util.function.Predicate;
 import io.github.barathkishan.eventbus.common.EventBusExceptionHandler;
 import io.github.barathkishan.eventbus.common.EventBusMetrics;
 import io.github.barathkishan.eventbus.common.EventListener;
-import io.github.barathkishan.eventbus.core.EventBusBuilder;
 
 /**
  * Main entry point for the EventBus API.
