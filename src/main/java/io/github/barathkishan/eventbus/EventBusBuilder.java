@@ -11,7 +11,7 @@ import io.github.barathkishan.eventbus.common.EventBusMetrics;
  * <p>This is a facade that delegates to {@link io.github.barathkishan.eventbus.core.EventBusBuilder}.
  * Accepts backward-compatible types from root package and converts them to common types.
  */
-public final class EventBusBuilder {
+public final class EventBusBuilder extends io.github.barathkishan.eventbus.core.EventBusBuilder {
 
     private final io.github.barathkishan.eventbus.core.EventBusBuilder delegate;
 

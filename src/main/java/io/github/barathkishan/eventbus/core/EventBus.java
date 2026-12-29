@@ -321,7 +321,7 @@ public class EventBus implements Publisher, Subscriber {
 
     // ========== Internal Subscription Implementation ==========
 
-    private final class SubscriptionImpl implements Subscription {
+    private final class SubscriptionImpl implements io.github.barathkishan.eventbus.Subscription {
         private final ListenerWrapper<?> wrapper;
         private final List<ListenerWrapper<?>> listeners;
         private final AtomicBoolean closed = new AtomicBoolean(false);
@@ -334,7 +334,6 @@ public class EventBus implements Publisher, Subscriber {
         @Override
         public void close() {
             if (closed.compareAndSet(false, true)) {
-                validateNotShutdown();
                 listeners.remove(wrapper);
                 logger.debug("Unsubscribed listener");
             }
